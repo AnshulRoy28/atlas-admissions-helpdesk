@@ -1,0 +1,7 @@
+.env.local
+.env
+.claude
+__pycache__
+plans
+results.json
+eval_report.json

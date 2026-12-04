@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Helpdesk Console (admin) — Atlas SkillTech University</title>
+<link rel="stylesheet" href="/style.css">
+<style>
+  .stat{display:flex;flex-direction:column;gap:2px;padding-left:18px;border-left:1px solid #2a2b33}
+  .stat .label{color:#8b8e9c;font-size:10.5px}
+  .stat b{font-size:13.5px;font-weight:600;display:flex;align-items:center;gap:7px}
+  .dot{width:8px;height:8px;border-radius:50%;background:#3ccf8e}
+  .dot.dirty{background:var(--red)}
+  .ribbon .reset{margin-left:auto;background:transparent;border:1px solid var(--teal);color:#5fd3e6;border-radius:var(--r);padding:7px 14px;font-size:13px;font-weight:600;white-space:nowrap}
+  .ribbon .reset:hover{background:var(--teal);color:#fff}
+
+  main{display:grid;grid-template-columns:minmax(0,1fr) 440px;min-height:0}
+  .prov{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:16px}
+  .src{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-left:4px solid var(--navy);border-radius:3px;
+       padding:4px 10px;font:12.5px/1.4 var(--mono);color:var(--ink);background:var(--white)}
+  .src em{font:600 10.5px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;font-style:normal;color:var(--muted)}
+  .src.tool{border-left-color:var(--red)}
+  .src.none{border-left-color:#a4a7b3;color:var(--muted)}
+  details.trace{margin-top:12px;max-width:72ch}
+  details.trace summary{font-size:13px;font-weight:600;color:var(--teal);cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:6px}
+  details.trace summary::before{content:"";width:0;height:0;border:4px solid transparent;border-left:6px solid currentColor;transition:transform .15s}
+  details.trace[open] summary::before{transform:rotate(90deg) translateX(2px)}
+  dl{display:grid;grid-template-columns:96px 1fr;gap:8px 16px;margin:12px 0 0;padding:14px 16px;background:var(--paper);border-radius:var(--r);font-size:13.5px}
+  dt{color:var(--muted);font-weight:600}
+  dd{margin:0;color:var(--ink-2);word-break:break-word}
+  dd code{font:12.5px/1.5 var(--mono);display:block}
+
+  aside{border-left:1px solid var(--line);background:var(--paper);display:flex;flex-direction:column;min-height:0}
+  .tabs{display:flex;border-bottom:1px solid var(--line);background:var(--white);padding:0 20px}
+  .tab{background:none;border:0;border-bottom:3px solid transparent;padding:15px 2px 12px;margin-right:20px;font-weight:600;color:var(--muted);font-size:14px;white-space:nowrap}
+  .tab[aria-selected="true"]{color:var(--navy);border-bottom-color:var(--red)}
+  .tab span{font-weight:500;margin-left:4px}
+  .panel{flex:1;overflow-y:auto}
+  .filters{display:flex;gap:6px;flex-wrap:wrap;padding:14px 20px;border-bottom:1px solid var(--line)}
+  .f{border:1px solid #d3d5dd;background:var(--white);border-radius:999px;padding:4px 11px;font-size:12.5px;font-weight:600;color:var(--ink-2)}
+  .f[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+  .row{display:grid;grid-template-columns:1fr 16px;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:13px 20px}
+  .row:hover{background:var(--white)}
+  .row:hover .arrow{opacity:1;transform:none}
+  .row .t{display:block;font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:3px}
+  .row .text{font-size:14px;color:var(--ink)}
+  .arrow{opacity:0;transform:translateX(-4px);transition:.15s;color:var(--red)}
+  .ty-doc{color:var(--navy)} .ty-tool{color:var(--red)} .ty-mixed{color:var(--teal)} .ty-trick{color:#6b7080} .ty-ambiguous{color:var(--amber)}
+  .entry{border-bottom:1px solid var(--line)}
+  .entry > button{display:block;width:100%;text-align:left;background:none;border:0;padding:12px 20px}
+  .entry > button:hover{background:var(--white)}
+  .entry .meta{display:flex;gap:10px;align-items:baseline;font-size:12px;color:var(--muted);margin-bottom:3px}
+  .entry .who{font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--navy)}
+  .entry .who.admin{color:var(--teal)}
+  .entry .q-line{font-size:14px;color:var(--ink)}
+  .entry .detail{padding:0 20px 16px}
+  .entry .detail .a{font-size:14px}
+  .entry .detail .prov{margin-top:10px}
+  .blank{padding:20px;color:var(--muted);font-size:14px}
+  .group{padding:18px 20px 6px}
+  .concept{border-bottom:1px solid var(--line)}
+  .concept > button{display:block;width:100%;text-align:left;background:none;border:0;padding:12px 20px}
+  .concept > button:hover{background:var(--white)}
+  .concept b{display:block;font-size:14px;color:var(--navy)}
+  .concept small{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
+  .concept code{display:block;font:12px var(--mono);color:var(--teal);margin-top:4px}
+  .concept pre{margin:0 20px 14px;padding:12px 14px;background:var(--white);border:1px solid var(--line);border-radius:var(--r);white-space:pre-wrap;font:12.5px/1.55 var(--mono);color:var(--ink-2)}
+
+  .gate{grid-column:1/-1;display:flex;justify-content:center;align-items:flex-start;padding:80px 20px;background:var(--paper)}
+  .gate form{background:var(--white);border:1px solid var(--line);border-radius:var(--r);padding:28px;width:min(420px,100%)}
+  .gate h2{margin:0 0 6px;font-size:20px;color:var(--navy)}
+  .gate p{margin:0 0 18px;color:var(--muted);font-size:14px}
+  .gate input{width:100%;height:44px;border:1px solid #cfd1d9;border-radius:var(--r);padding:0 12px;margin-bottom:12px}
+  .gate .err{color:var(--red);font-size:13px;min-height:18px;margin:-4px 0 10px}
+
+  @media (max-width:980px){
+    main{display:block}
+    aside{border-left:0;border-top:1px solid var(--line)}
+    .panel{max-height:70vh}
+    .stat:first-of-type{padding-left:0;border-left:0}
+    .ribbon h1{width:100%}
+    .ribbon .reset{margin-left:0}
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <img class="logo" src="/logo.png" alt="uGDX logo" width="38" height="38">
+  <span class="org">Atlas SkillTech University</span>
+  <span class="sep"></span>
+  <span class="sub">Admissions &amp; Fee Helpdesk · Admin</span>
+  <span class="note">Exam demo · fictional sample data</span>
+</header>
+
+<section class="ribbon" aria-label="Console status">
+  <h1>Helpdesk <span>Console</span></h1>
+  <div class="stat"><span class="label">Model</span><b id="model">—</b></div>
+  <div class="stat"><span class="label">Policies</span><b id="npol">—</b></div>
+  <div class="stat"><span class="label">Backend</span><b><i class="dot" id="dot"></i><span id="state">—</span></b></div>
+  <button class="reset" id="reset" title="Reload the mock backend: undoes withdrawals and new tickets">Reset backend</button>
+</section>
+
+<main>
+  <div class="gate" id="gate" hidden>
+    <form id="gate-form">
+      <h2>Admin access</h2>
+      <p>Enter the admin token (ATLAS_ADMIN_TOKEN from .env.local).</p>
+      <label for="token" class="sr">Admin token</label>
+      <input id="token" type="password" autocomplete="off" placeholder="Admin token">
+      <div class="err" id="gate-err" role="alert"></div>
+      <button class="ask" type="submit">Unlock console</button>
+    </form>
+  </div>
+
+  <section class="console" id="console-pane" aria-label="Admin test conversation" hidden>
+    <div class="log" id="log" aria-live="polite">
+      <div class="empty" id="empty">
+        <h2>Test the helpdesk</h2>
+        <p>Questions asked here show their sources and full trace. Student questions appear in the Student log tab.</p>
+      </div>
+    </div>
+    <div class="composer">
+      <form id="form">
+        <label for="q" class="sr">Question</label>
+        <input id="q" maxlength="1000" autocomplete="off" placeholder="e.g. My ID is APP1004. How much refund would I get if I withdraw?">
+        <button class="ask" id="ask" type="submit">Ask
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </form>
+      <div class="hint">Enter to send · logged as "admin" in the student log</div>
+    </div>
+  </section>
+
+  <aside id="side-pane" aria-label="Admin panels" hidden>
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" data-panel="p-q" aria-selected="true">Test queries<span id="nq"></span></button>
+      <button class="tab" role="tab" data-panel="p-l" aria-selected="false">Student log<span id="nl"></span></button>
+      <button class="tab" role="tab" data-panel="p-k" aria-selected="false">Knowledge base<span id="nk"></span></button>
+    </div>
+    <div class="panel" id="p-q" role="tabpanel">
+      <div class="filters" id="filters" role="group" aria-label="Filter by type"></div>
+      <div id="rows"></div>
+    </div>
+    <div class="panel" id="p-l" role="tabpanel" hidden></div>
+    <div class="panel" id="p-k" role="tabpanel" hidden></div>
+  </aside>
+</main>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+const TYPES = {doc:"Policy", tool:"Live data", mixed:"Policy + live", trick:"Out of scope", ambiguous:"Ambiguous"};
+const log = $("#log"), input = $("#q"), askBtn = $("#ask");
+let busy = false, token = sessionStorage.getItem("atlasAdminToken") || "";
+
+/* ---- admin API: token header; 401/403 sends you back to the gate ---- */
+async function api(path, body){
+  const opts = {headers:{"X-Admin-Token":token}};
+  if (body !== undefined) { opts.method = "POST"; opts.headers["Content-Type"] = "application/json"; opts.body = JSON.stringify(body); }
+  const r = await fetch(path, opts);
+  const data = await r.json().catch(()=>({}));
+  if (r.status === 401 || r.status === 403) { lock(data.error || "Access denied"); throw new Error("auth"); }
+  if (!r.ok) throw new Error(data.error || r.status);
+  return data;
+}
+function lock(msg){
+  token = ""; sessionStorage.removeItem("atlasAdminToken");
+  $("#gate").hidden = false; $("#console-pane").hidden = true; $("#side-pane").hidden = true;
+  $("#gate-err").textContent = msg || ""; $("#token").focus();
+}
+$("#gate-form").addEventListener("submit", async (e)=>{
+  e.preventDefault(); token = $("#token").value.trim(); $("#token").value = "";
+  try { await api("/api/admin/info"); sessionStorage.setItem("atlasAdminToken", token); unlock(); } catch (_) {}
+});
+
+/* ---- rendering helpers ---- */
+function answerText(text){
+  const p = el("p","a");
+  text.split(/(\*\*[^*]+\*\*)/).forEach(part => p.append(/^\*\*[^*]+\*\*$/.test(part) ? el("strong",null,part.slice(2,-2)) : part));
+  return p;
+}
+function provenance(source){
+  const box = el("div","prov");
+  if (!source || source === "none") { const s = el("span","src none"); s.append(el("em",null,"None"), "no source (clarify / unavailable / out of scope)"); box.append(s); return box; }
+  for (const part of source.split(" + ")) {
+    const i = part.indexOf(":"), kind = part.slice(0,i).trim(), name = part.slice(i+1).trim();
+    const s = el("span","src " + (kind === "tool" ? "tool" : "doc")); s.append(el("em",null, kind === "tool" ? "Live" : "Policy"), name);
+    box.append(s);
+  }
+  return box;
+}
+function trace(text, open){
+  // run.py format: "outcome: x. <reasoning> | concepts opened: a, b | tool calls: f({...}); g({...})"
+  const d = el("details","trace"); d.open = !!open; d.append(el("summary",null,"Trace"));
+  const dl = el("dl");
+  const opened = text.match(/ \| concepts opened: (.*?)(?= \| tool calls: |$)/);
+  const calls = text.match(/ \| tool calls: (.*)$/);
+  const head = text.split(" | concepts opened: ")[0].split(" | tool calls: ")[0];
+  const m = head.match(/^outcome: (\w+)\. ?([\s\S]*)$/);
+  const add = (k, v) => { dl.append(el("dt",null,k)); const dd = el("dd"); typeof v === "string" ? dd.textContent = v : dd.append(...v); dl.append(dd); };
+  if (m) add("Outcome", m[1]);
+  add("Reasoning", (m ? m[2] : head) || "—");
+  add("Opened", opened ? opened[1] : "no policy concepts");
+  add("Tool calls", calls ? calls[1].split("; ").map(c => el("code",null,c)) : "none");
+  d.append(dl);
+  return d;
+}
+
+/* ---- status ---- */
+async function refreshInfo(){
+  const info = await api("/api/admin/info");
+  $("#model").textContent = info.model; $("#npol").textContent = info.concepts;
+  $("#dot").classList.toggle("dirty", info.dirty); $("#state").textContent = info.dirty ? "Modified" : "Fresh";
+}
+$("#reset").addEventListener("click", async ()=>{ try { await api("/api/admin/reset", {}); await refreshInfo(); } catch (_) {} });
+
+/* ---- admin test conversation ---- */
+async function ask(text){
+  text = (text || "").trim();
+  if (!text || busy) return;
+  busy = true; askBtn.disabled = true; $("#empty")?.remove();
+  const ex = el("article","ex"), head = el("div","ex-head"), time = el("time",null,"");
+  head.append(el("span","label","Query"), time);
+  const bar = el("div","progress"); bar.append(el("i"));
+  ex.append(head, el("p","q",text), bar);
+  log.append(ex); ex.scrollIntoView({block:"end"});
+  try {
+    const res = await api("/api/admin/ask", {query:text});
+    time.textContent = `${res.time} · ${res.elapsed_s} s`;
+    ex.append(answerText(res.answer || "(empty answer)"), provenance(res.source));
+    if (res.confidence_or_reasoning) ex.append(trace(res.confidence_or_reasoning));
+    refreshInfo(); refreshLog();
+  } catch (e) {
+    if (e.message !== "auth") ex.append(el("p","a","Error: " + e.message));
+  } finally { bar.remove(); busy = false; askBtn.disabled = false; log.scrollTop = log.scrollHeight; input.focus(); }
+}
+$("#form").addEventListener("submit",(e)=>{ e.preventDefault(); const t = input.value; input.value = ""; ask(t); });
+
+/* ---- tabs ---- */
+for (const tab of document.querySelectorAll(".tab")) {
+  tab.addEventListener("click",()=>{
+    for (const t of document.querySelectorAll(".tab")) { t.setAttribute("aria-selected", String(t===tab)); $("#" + t.dataset.panel).hidden = t !== tab; }
+    if (tab.dataset.panel === "p-l") refreshLog();
+  });
+}
+
+/* ---- test queries ---- */
+let samples = [], filter = "all";
+function renderFilters(){
+  const box = $("#filters"); box.replaceChildren();
+  for (const [k,label] of [["all","All"], ...Object.entries(TYPES)]) {
+    const n = k === "all" ? samples.length : samples.filter(s=>s.type===k).length;
+    const b = el("button","f",`${label} ${n}`); b.setAttribute("aria-pressed", String(k===filter));
+    b.onclick = ()=>{ filter = k; renderFilters(); renderRows(); };
+    box.append(b);
+  }
+}
+function renderRows(){
+  const box = $("#rows"); box.replaceChildren();
+  for (const s of samples.filter(s=>filter==="all"||s.type===filter)) {
+    const b = el("button","row"), body = el("span");
+    body.append(el("span","t ty-" + s.type, TYPES[s.type] || s.type), el("span","text",s.query));
+    b.append(body, el("span","arrow","→"));
+    b.onclick = ()=>ask(s.query);
+    box.append(b);
+  }
+}
+
+/* ---- student log (auto-refresh while open; keeps expanded rows open) ---- */
+const expanded = new Set();
+async function refreshLog(){
+  const entries = await api("/api/admin/log");
+  $("#nl").textContent = entries.length;
+  const box = $("#p-l"); box.replaceChildren();
+  if (!entries.length) { box.append(el("div","blank","No questions yet. Questions from the student page appear here.")); return; }
+  for (const e of entries) {
+    const wrap = el("div","entry"), btn = el("button"), meta = el("div","meta");
+    meta.append(el("span","who " + e.origin, e.origin), el("span",null,`${e.time} · ${e.elapsed_s} s`));
+    btn.append(meta, el("div","q-line",e.query));
+    btn.setAttribute("aria-expanded", String(expanded.has(e.id)));
+    const detail = el("div","detail"); detail.hidden = !expanded.has(e.id);
+    detail.append(answerText(e.answer || ""), provenance(e.source), trace(e.confidence_or_reasoning || "", true));
+    btn.onclick = ()=>{ detail.hidden = !detail.hidden; detail.hidden ? expanded.delete(e.id) : expanded.add(e.id); btn.setAttribute("aria-expanded", String(!detail.hidden)); };
+    wrap.append(btn, detail); box.append(wrap);
+  }
+}
+setInterval(()=>{ if (token && !$("#p-l").hidden && !document.hidden) refreshLog().catch(()=>{}); if (token && !document.hidden) refreshInfo().catch(()=>{}); }, 5000);
+
+/* ---- boot ---- */
+async function unlock(){
+  $("#gate").hidden = true; $("#console-pane").hidden = false; $("#side-pane").hidden = false;
+  try {
+    await refreshInfo();
+    const [smp, concepts] = await Promise.all([api("/api/admin/samples"), api("/api/admin/concepts")]);
+    samples = smp; $("#nq").textContent = samples.length; $("#nk").textContent = concepts.length;
+    renderFilters(); renderRows(); refreshLog();
+    const kb = $("#p-k"); kb.replaceChildren(); let group = null;
+    for (const c of concepts) {
+      const folder = c.id.split("/")[0];
+      if (folder !== group) { group = folder; kb.append(el("div","label group",folder)); }
+      const wrap = el("div","concept"), btn = el("button"), pre = el("pre",null,c.body.trim());
+      pre.hidden = true; btn.setAttribute("aria-expanded","false");
+      btn.append(el("b",null,c.title), el("small",null,c.description), el("code",null,c.source));
+      btn.onclick = ()=>{ pre.hidden = !pre.hidden; btn.setAttribute("aria-expanded", String(!pre.hidden)); };
+      wrap.append(btn, pre); kb.append(wrap);
+    }
+  } catch (_) {}
+}
+token ? unlock() : lock("");
+</script>
+</body>
+</html>

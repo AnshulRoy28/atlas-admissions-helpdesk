@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admissions & Fee Helpdesk — Atlas SkillTech University</title>
+<link rel="stylesheet" href="/style.css">
+<style>
+  main{display:flex;justify-content:center;min-height:0;background:var(--paper)}
+  .console{width:100%;max-width:900px;background:var(--white);border-left:1px solid var(--line);border-right:1px solid var(--line)}
+  .starters{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+  .starter{border:1px solid #cfd1d9;background:var(--white);border-radius:999px;padding:8px 14px;font-size:14px;font-weight:600;color:var(--navy)}
+  .starter:hover{border-color:var(--red);color:var(--red)}
+  .ex-head .label.you{color:var(--navy)}
+  @media (max-width:980px){ .console{border:0} }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <img class="logo" src="/logo.png" alt="uGDX logo" width="38" height="38">
+  <span class="org">Atlas SkillTech University</span>
+  <span class="sep"></span>
+  <span class="sub">Admissions &amp; Fee Helpdesk</span>
+</header>
+
+<section class="ribbon">
+  <h1>Admissions <span>Helpdesk</span></h1>
+  <span class="tagline">Mon–Sat · answers from official admissions and fee policies</span>
+</section>
+
+<main>
+  <section class="console" aria-label="Conversation">
+    <div class="log" id="log" aria-live="polite">
+      <div class="empty" id="empty">
+        <h2>How can we help with your admission?</h2>
+        <p>Ask about eligibility, deadlines, fees, scholarships, refunds or hostel. Include your application or ticket ID to check its status.</p>
+        <div class="starters" id="starters">
+          <button class="starter">What scholarships can I get?</button>
+          <button class="starter">How do refunds work if I withdraw?</button>
+          <button class="starter">Which documents do I need to upload?</button>
+          <button class="starter">When do applications close?</button>
+          <button class="starter" data-prefill="My application ID is ">Check my application status</button>
+        </div>
+      </div>
+    </div>
+    <div class="composer">
+      <form id="form">
+        <label for="q" class="sr">Your question</label>
+        <input id="q" maxlength="1000" autocomplete="off" placeholder="Type your question…">
+        <button class="ask" id="ask" type="submit">Ask
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </form>
+      <div class="hint">Please don't share passwords or payment details here.</div>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+const log = $("#log"), input = $("#q"), askBtn = $("#ask");
+let busy = false;
+
+function answerText(text){  // render **bold** safely (text nodes only)
+  const p = el("p","a");
+  text.split(/(\*\*[^*]+\*\*)/).forEach(part => p.append(/^\*\*[^*]+\*\*$/.test(part) ? el("strong",null,part.slice(2,-2)) : part));
+  return p;
+}
+
+async function ask(text){
+  text = (text || "").trim();
+  if (!text || busy) return;
+  busy = true; askBtn.disabled = true; $("#empty")?.remove();
+  const ex = el("article","ex"), head = el("div","ex-head");
+  head.append(el("span","label you","You"));
+  const bar = el("div","progress"); bar.append(el("i"));
+  ex.append(head, el("p","q",text), bar);
+  log.append(ex); ex.scrollIntoView({block:"end"});
+  try {
+    const r = await fetch("/api/ask",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:text})});
+    const res = await r.json();
+    ex.append(r.ok ? answerText(res.answer || "") : el("p","a","Sorry, something went wrong. Please try again."));
+  } catch (e) {
+    ex.append(el("p","a","We couldn't reach the helpdesk right now. Please try again shortly."));
+  } finally { bar.remove(); busy = false; askBtn.disabled = false; log.scrollTop = log.scrollHeight; ex.scrollIntoView({block:"end"}); input.focus(); }
+}
+
+$("#form").addEventListener("submit",(e)=>{ e.preventDefault(); const t = input.value; input.value = ""; ask(t); });
+for (const b of document.querySelectorAll(".starter")) {
+  b.addEventListener("click",()=>{
+    if (b.dataset.prefill) { input.value = b.dataset.prefill; input.focus(); input.setSelectionRange(input.value.length, input.value.length); }
+    else ask(b.textContent);
+  });
+}
+</script>
+</body>
+</html>
